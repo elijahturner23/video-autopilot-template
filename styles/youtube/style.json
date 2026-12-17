@@ -1,0 +1,23 @@
+{
+  "learned": false,
+  "_comment": "Youtube editing style. STARTER DEFAULTS ONLY: run study-examples on the client's own example videos before the first edit (it sets learned: true).",
+  "longform": true,
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "resolution": "1080p"
+  },
+  "whisper_model": "small",
+  "audio": {
+    "loudness_lufs": -14
+  },
+  "platforms": [
+    "youtube"
+  ],
+  "schedule_lane": "YouTube",
+  "slots": [
+    "15:00",
+    "12:30"
+  ]
+}

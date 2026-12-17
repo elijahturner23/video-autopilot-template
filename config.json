@@ -1,0 +1,44 @@
+{
+  "auto_post": false,
+  "notify_email": "",
+  "schedule": {
+    "timezone": "America/New_York",
+    "slots": [
+      "12:30",
+      "15:00"
+    ]
+  },
+  "folders": {
+    "root": "",
+    "styles": {
+      "ad": {
+        "name": "Ad editing style",
+        "id": "",
+        "raw": "",
+        "review": "",
+        "approved": "",
+        "posted": "",
+        "examples": ""
+      },
+      "organic": {
+        "name": "Organic editing style",
+        "id": "",
+        "raw": "",
+        "review": "",
+        "approved": "",
+        "posted": "",
+        "examples": ""
+      },
+      "youtube": {
+        "name": "YouTube editing style",
+        "id": "",
+        "raw": "",
+        "review": "",
+        "approved": "",
+        "posted": "",
+        "examples": ""
+      }
+    },
+    "broll_library": ""
+  }
+}
