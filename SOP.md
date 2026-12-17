@@ -1,127 +1,410 @@
-# Video Autopilot: setup SOP
+# Video Autopilot: Setup Guide
 
-Video Autopilot turns the raw videos you drop into Google Drive into finished, captioned videos, sends
-them to you for review, and posts the ones you approve to Instagram (auto-shared to Facebook), TikTok,
-YouTube Shorts and YouTube. It runs on its own every day.
+When you're done, you'll film a video, drop it into a Google Drive folder, and that's it. Every
+evening, Video Autopilot edits your new videos **in your own style**, emails you a link to review
+them, and posts the ones you approve to **Instagram, Facebook, TikTok, YouTube Shorts and YouTube**.
 
-**Your videos will look like *yours*, not like anyone else's.** The system has no style of its own. It
-learns how to edit from example videos **you** give it. Until you add them, it won't edit anything.
+This guide walks you through every click. Do the steps in order and don't skip any.
 
-Setup takes about 60–90 minutes, in two parts:
-- **Part 1** (you, ~45 min): accounts, keys and your example videos.
-- **Part 2** (Claude, ~30 min): paste one message into Claude Code and answer its questions.
-
-**Never paste a key, password or token into the chat.** They only go into the environment settings (step 5).
+| | |
+|---|---|
+| ⏱️ **Time** | About 90 minutes, done once. You can stop and come back at any step. |
+| 💻 **You need** | A laptop or desktop computer (not a phone), plus your phone for Instagram. |
+| 💳 **Costs** | A paid Claude plan (Pro or higher) and a paid Upload-Post plan. Everything else is free. |
 
 ---
 
-## Part 1: Before you paste anything
+## 🤝 Want Claude to coach you through it? (recommended)
 
-### What you need
-- A Claude plan that includes **Claude Code on the web** (claude.ai/code) and scheduled tasks.
-- A **GitHub** account (free).
-- A **Google** account with Google Drive and Gmail (the one you'll drop videos into).
-- An **Upload-Post** account (paid plan that includes Instagram, TikTok and YouTube).
+You can have Claude walk you through this guide one step at a time, wait for you, and help when
+you're stuck:
 
-### 1. Instagram → Facebook auto-share (2 min)
-The system posts Reels to Instagram only, and Instagram shares them to Facebook.
-Instagram → Settings → **Accounts Center → Sharing across profiles** → pick your Instagram → turn on
-**Automatically share → Reels** to your Facebook page.
+1. Open **claude.ai** and start a **new chat**.
+2. Copy this whole box and paste it in as your first message:
 
-### 2. Upload-Post: posts to every app (10 min)
-1. Sign up at **upload-post.com** and pick a plan with Instagram, TikTok and YouTube.
-2. Create a **profile** with a short name, e.g. your business name in lowercase (`acmeroofing`). Write it down: this is your `UPLOAD_POST_USER`.
-3. In that profile, **connect** Instagram, TikTok and **YouTube** (sign in with the Google account that owns your channel).
-4. Copy your **API key**. Keep it somewhere safe for step 5.
-
-### 3. Google Drive access (15 min)
-1. Go to **console.cloud.google.com** → create a project named `Video Autopilot`.
-2. **APIs & Services → Library** → search **Google Drive API** → **Enable**.
-3. **Google Auth Platform** (or "OAuth consent screen") → Get started → app name `Video Autopilot`, your email → Audience: **External** → Create.
-4. **Audience** → **Publish app** → set it to **In production**. If you skip this, the login expires every 7 days. You don't need Google verification for your own use.
-5. **Clients** (or Credentials) → **Create client** → type **Web application** → under *Authorized redirect URIs* add
-   `https://developers.google.com/oauthplayground` → Create. Keep the **Client ID** and **Client secret**.
-6. Open **developers.google.com/oauthplayground** → gear icon (top right) → tick **Use your own OAuth credentials** → paste the Client ID and secret.
-7. In the left box type `https://www.googleapis.com/auth/drive` → **Authorize APIs** → sign in with the Google account whose Drive you'll use. If you see "Google hasn't verified this app", click Advanced → Continue.
-8. Click **Exchange authorization code for tokens** → copy the **Refresh token**.
-
-### 4. GitHub + Claude (5 min)
-1. Connect GitHub to Claude at **claude.ai/connect-github** and install the Claude GitHub app when it asks (give it access to the repo below).
-2. On github.com create an **empty private repo** called `video-autopilot`. Don't add a README.
-3. On claude.ai → **Settings → Connectors**, connect **Gmail** (so it can email you each day's videos).
-
-### 5. Cloud environment (10 min)
-Go to **claude.ai/code**, pick your `video-autopilot` repo, and open the **cloud environment menu** in the
-session's title bar → **Add environment** (or Edit an existing one). Name it `video-autopilot`.
-
-**Network access** → Limited, with *Allow package managers* ticked → **Allowed domains**:
-```
-huggingface.co
-*.hf.co
-*.huggingface.co
-www.googleapis.com
-oauth2.googleapis.com
-api.upload-post.com
+```text
+I'm setting up Video Autopilot for my business. The setup guide is here:
+https://raw.githubusercontent.com/elijahturner23/video-autopilot-template/main/SOP.md
+Open it and be my coach. Walk me through it ONE step at a time, starting at Step 1. For each step,
+tell me exactly what to click and type, then wait until I say "done" before moving on. If I'm stuck,
+ask me for a screenshot and tell me what to do next. Never ask me to paste passwords, keys or tokens
+into this chat; remind me to keep them in my private notes. When we reach Step 19, give me the
+install message to paste into Claude Code.
 ```
 
-**Network secrets → Add secret** (your Upload-Post API key):
-- Name: `Upload-Post`
-- Allowed websites: `api.upload-post.com`
-- Custom header: Name `Authorization`, Prefix `Apikey`, Value = your Upload-Post API key
+3. If Claude says it can't open the link, scroll to the top of this page, select everything on it,
+   copy it, and paste it into the chat after your message.
 
-**Environment variables** (from step 2 and step 3):
-```
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-GOOGLE_REFRESH_TOKEN=...
-UPLOAD_POST_USER=your-upload-post-profile-name
-```
+Prefer to do it yourself? Just keep reading.
 
-**Setup script:** paste this:
-```bash
-#!/bin/bash
-set -e
-command -v ffmpeg >/dev/null || (apt-get update -q && apt-get install -y -q ffmpeg)
-python3 -m pip install -q --ignore-installed cffi cryptography
-python3 -m pip install -q faster-whisper "av<16" google-api-python-client google-auth requests
-python3 -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
-command -v hyperframes >/dev/null || npm install -g -s hyperframes@0.9.83
-python3 -m pip install -q numpy
+---
+
+## 📝 Before you start: make a private note
+
+During setup you'll collect **6 values**. Open a private note (the Notes app on your computer works)
+and paste this in, so you can fill it in as you go:
+
+```text
+VIDEO AUTOPILOT SETUP (private, never share)
+1. Upload-Post profile name:
+2. Upload-Post API key:
+3. Google Client ID:
+4. Google Client secret:
+5. Google Refresh token:
+6. My email for review emails:
 ```
 
-**Repositories:** add `video-autopilot` if that option is offered. Save.
+> 🔒 **Never paste values 2–5 into any chat, including Claude.** They only go in one settings box in Step 15.
 
-### 6. ⭐ Collect YOUR style examples (15 min, required)
-This is what makes your videos look like you and nobody else. There are three editing styles. Set up
-the ones you'll use (most businesses start with Organic):
+---
 
-| Style | What it's for | Format |
+# PART A: Claude and GitHub (about 15 min)
+
+## Step 1. Get a Claude plan
+
+1. Go to **claude.ai** and sign up (or log in).
+2. Click your name in the bottom-left corner → **Settings** → **Billing** (or go to claude.ai/upgrade).
+3. Choose **Pro** or higher. Video Autopilot needs **Claude Code on the web** and **scheduled tasks**,
+   which the free plan doesn't include.
+
+✅ **Done when:** you can open **claude.ai/code** and see a message box.
+
+> On a Team or Enterprise plan? Ask your Claude admin to turn on **Claude Code** and **Scheduled tasks**
+> for you (Organization settings → Capabilities).
+
+## Step 2. Create a GitHub account
+
+GitHub is where your copy of Video Autopilot's instructions and settings is stored. You won't need
+to touch it after setup.
+
+1. Go to **github.com/signup**.
+2. Enter your email, a password and a username (for example your business name). Verify your email.
+3. When it asks about plans, pick **Free**.
+
+✅ **Done when:** you're logged in to github.com.
+
+## Step 3. Create your private repository
+
+1. On github.com, click the **+** in the top-right corner → **New repository**.
+2. **Repository name:** type `video-autopilot`
+3. Choose **Private**.
+4. Leave **Add a README file** unticked. Leave everything else as it is.
+5. Click **Create repository**.
+
+✅ **Done when:** you see a page that says your repository is empty with "Quick setup" instructions.
+That's correct: Claude fills it in later.
+
+## Step 4. Connect GitHub to Claude
+
+1. Go to **claude.ai/code**. If it asks you to connect GitHub, click the button and sign in to GitHub.
+   (If it doesn't ask, go to **claude.ai/connect-github**.)
+2. GitHub asks to **install the Claude app**. Choose your account, then under **Repository access**:
+   - pick **Only select repositories** → select `video-autopilot`, **or** pick **All repositories**.
+3. Click **Install** (or **Save**).
+4. If you land on a Claude page that says **"One more step"**, click **Finish connecting GitHub**.
+
+✅ **Done when:** at claude.ai/code, the repository picker under the message box lists
+`video-autopilot`.
+
+> **Stuck later with "Claude doesn't have GitHub access"?** Go to **github.com/settings/installations**
+> → **Configure** next to **Claude** → under **Repository access** add `video-autopilot` → **Save**.
+> Then go back to claude.ai/code and click **Finish connecting GitHub** if it asks.
+
+## Step 5. Connect Gmail to Claude
+
+This is how Video Autopilot emails you your videos to review.
+
+1. Go to **claude.ai/customize/connectors**.
+2. Find **Gmail** and click **Connect**.
+3. Sign in with the Google account you want to **send** the review emails from, and click **Allow**.
+4. Write the email address you want to **receive** them at in your note (value 6).
+
+✅ **Done when:** Gmail shows as **Connected**.
+
+---
+
+# PART B: Your social media accounts (about 20 min)
+
+## Step 6. Make your Instagram a professional account
+
+Posting through other apps only works with a **Business** or **Creator** account (free).
+
+1. Open **Instagram** on your phone → tap your **profile picture** (bottom right) → tap **☰** (top right).
+2. Tap **Account type and tools** → **Switch to professional account**.
+   - If you see **Switch to personal account** instead, you're already professional. Skip to Step 7.
+3. Pick a category that fits your business → choose **Business** → tap **Done**.
+
+✅ **Done when:** your profile shows a **Professional dashboard**.
+
+## Step 7. Make Instagram Reels share to Facebook automatically
+
+Video Autopilot posts to Instagram, and Instagram shares each Reel to your Facebook page.
+
+1. In Instagram, tap **☰** → **Accounts Center**.
+2. If your Facebook isn't listed under **Profiles**, tap **Add accounts** → **Add Facebook account**
+   and log in.
+3. Back in Accounts Center, tap **Sharing across profiles** (sometimes under **Connected experiences**).
+4. Under **Share from**, pick your **Instagram** account.
+5. Under **Share to**, pick your **Facebook page**. Then turn on **Automatically share** for **Reels**.
+
+✅ **Done when:** the **Reels** switch is on for your Facebook page.
+
+## Step 8. Set up Upload-Post (posts to every app for you)
+
+Upload-Post is the service that publishes your approved videos to Instagram, TikTok and YouTube.
+
+**8a. Sign up**
+1. Go to **upload-post.com** → **Sign up**. Use your business email.
+2. Choose a paid plan that includes **Instagram, TikTok and YouTube** and API access.
+
+**8b. Create your profile**
+1. In the Upload-Post dashboard, open the **profiles** page (it may be called **Users**, **Profiles**
+   or **Manage users**).
+2. Click the button to add one (**Add user**, **Create profile** or similar).
+3. Name it your business name in lowercase, no spaces. Example: `acmeroofing`.
+4. Copy the name **exactly** into your note (value 1).
+
+**8c. Connect your accounts to that profile**
+1. On that profile, click **Connect** next to **Instagram** → log in with your Instagram (it may go
+   through Facebook) → approve everything it asks.
+2. Click **Connect** next to **TikTok** → log in → **Authorize**.
+3. Click **Connect** next to **YouTube** → sign in with the Google account that **owns your YouTube
+   channel** → pick the channel → **Allow**.
+
+**8d. Copy your API key**
+1. Open **API Keys** in the dashboard menu (sometimes under **Settings**).
+2. Click **Generate** / **Create API key** if there isn't one yet.
+3. Copy the key into your note (value 2). 🔒 Don't paste it anywhere else.
+
+✅ **Done when:** your profile shows Instagram, TikTok and YouTube as **connected**, and your note has
+values 1 and 2.
+
+> Stuck in the Upload-Post dashboard? Use their **chat/support** button, or take a screenshot and show
+> your Claude coach.
+
+---
+
+# PART C: Let Video Autopilot use your Google Drive (about 20 min)
+
+This is the longest part, but it's only clicking. You're giving **your own** Google Drive permission to
+let Video Autopilot read and save videos. Use the **same Google account** for every step in Part C, the
+one whose Drive you want your videos in.
+
+> 💡 If Google asks you to pick an account at any point, always pick that same one.
+
+## Step 9. Create a Google Cloud project
+
+1. Go to **console.cloud.google.com** and sign in. Accept the terms if asked (you don't need to add a
+   credit card).
+2. At the top-left, click the **project picker** (it says **Select a project** or shows a project name).
+3. Click **New project** (top-right of the pop-up).
+4. **Project name:** `Video Autopilot`. Leave **Location** as it is. Click **Create**.
+5. Wait about 30 seconds. Click the **project picker** again and select **Video Autopilot**.
+
+✅ **Done when:** the top bar shows **Video Autopilot**.
+
+## Step 10. Turn on the Google Drive API
+
+1. In the search bar at the top, type `Google Drive API` and click the result with that name
+   (under **Marketplace** or **Products**).
+2. Click the blue **Enable** button.
+
+✅ **Done when:** the button says **Manage** and you see "API enabled".
+
+## Step 11. Set up the sign-in screen
+
+1. In the top search bar, type `OAuth consent screen` and click it. (It may open a page called
+   **Google Auth Platform**.)
+2. Click **Get started**.
+3. **App information:** App name `Video Autopilot`. **User support email:** pick your email. Click **Next**.
+4. **Audience:** choose **External**. Click **Next**.
+5. **Contact information:** type your email. Click **Next**.
+6. Tick **I agree to the Google API Services: User Data Policy**. Click **Continue**, then **Create**.
+
+✅ **Done when:** you see an **Overview** page for Video Autopilot.
+
+## Step 12. Publish it (so your login doesn't expire every week)
+
+1. In the left menu, click **Audience**.
+2. Under **Publishing status** it says **Testing**. Click **Publish app** → **Confirm**.
+
+✅ **Done when:** it says **In production**.
+
+> Google may mention "verification". You **don't** need it: you're the only person who will use this.
+
+## Step 13. Create your keys (Client ID and secret)
+
+1. In the left menu, click **Clients** → **+ Create client**. (Older screens: **Credentials** →
+   **+ Create credentials** → **OAuth client ID**.)
+2. **Application type:** choose **Web application**.
+3. **Name:** `Video Autopilot`.
+4. Scroll to **Authorized redirect URIs** → click **+ Add URI** → paste exactly:
+   ```text
+   https://developers.google.com/oauthplayground
+   ```
+5. Click **Create**.
+6. A pop-up shows your **Client ID** and **Client secret**. **Copy both into your note now**
+   (values 3 and 4). Google may not show the secret again. Click **Download JSON** too, as a backup.
+
+✅ **Done when:** your note has values 3 and 4.
+
+## Step 14. Get your Refresh token
+
+1. Go to **developers.google.com/oauthplayground**.
+2. Click the **⚙️ gear icon** in the top-right.
+3. Tick **Use your own OAuth credentials**.
+4. Paste your **Client ID** (value 3) into **OAuth Client ID**, and your **Client secret** (value 4)
+   into **OAuth Client secret**. Click **Close**.
+5. On the left, under **Step 1: Select & authorize APIs**, find the box at the bottom that says
+   **Input your own scopes**. Paste exactly:
+   ```text
+   https://www.googleapis.com/auth/drive
+   ```
+6. Click **Authorize APIs**.
+7. Pick your Google account. You'll see **"Google hasn't verified this app"**. That's expected: it's
+   your own app. Click **Advanced** → **Go to Video Autopilot (unsafe)** → **Continue** (tick the Drive
+   box if there is one) → **Continue**.
+8. You're back on the Playground at **Step 2**. Click **Exchange authorization code for tokens**.
+9. Copy the **Refresh token** into your note (value 5). It usually starts with `1//`.
+
+✅ **Done when:** your note has value 5.
+
+> Got an **"Error 400: redirect_uri_mismatch"**? Go back to Step 13 and check that the redirect URI is
+> exactly `https://developers.google.com/oauthplayground`, with no slash at the end. Save, wait
+> 5 minutes, and try Step 14 again.
+
+---
+
+# PART D: Your Claude workspace (about 10 min)
+
+## Step 15. Create your cloud environment
+
+This is a private settings box where your keys live safely. Claude reads them when it works, but they
+never appear in the chat.
+
+1. Go to **claude.ai/code**.
+2. Under the message box, click the **repository picker** and choose `video-autopilot`.
+3. Click the **environment picker** (the first control in the row under the message box). If you see
+   an **Environments** or **Cloud** section, open it. Click **New environment**.
+4. **Name:** `video-autopilot`
+
+**15a. Network access**
+1. Click the **Network access** row. Set **Network access** to **Limited**.
+2. Keep **Allow package managers** ticked.
+3. In **Allowed domains**, paste this (one per line):
+   ```text
+   huggingface.co
+   *.hf.co
+   *.huggingface.co
+   www.googleapis.com
+   oauth2.googleapis.com
+   api.upload-post.com
+   ```
+
+**15b. Your Upload-Post key (Network secret)**
+1. Click the **Network secrets** row → **Add secret**.
+2. **Allowed websites:** `api.upload-post.com`
+3. Under **Custom headers**:
+   - **Header name:** `Authorization` (already filled in)
+   - **Prefix:** change `Bearer` to `Apikey`
+   - **Value:** paste your **Upload-Post API key** (value 2)
+4. Click **Add**.
+
+> On a Team or Enterprise plan the form is shorter: **Host** `api.upload-post.com`, **Token** = your
+> key, **Header** `Authorization`. If there's no prefix field, ask your Claude coach what to do.
+
+**15c. Environment variables**
+1. Click the **Environment variables** row.
+2. Paste this, then replace each `PASTE-…` with the value from your note (no spaces, no quotes):
+   ```text
+   GOOGLE_CLIENT_ID=PASTE-VALUE-3
+   GOOGLE_CLIENT_SECRET=PASTE-VALUE-4
+   GOOGLE_REFRESH_TOKEN=PASTE-VALUE-5
+   UPLOAD_POST_USER=PASTE-VALUE-1
+   ```
+
+**15d. Setup script**
+1. Click the **Setup script** row.
+2. Paste this exactly (it installs the video editing tools):
+   ```bash
+   #!/bin/bash
+   set -e
+   command -v ffmpeg >/dev/null || (apt-get update -q && apt-get install -y -q ffmpeg)
+   python3 -m pip install -q --ignore-installed cffi cryptography
+   python3 -m pip install -q faster-whisper "av<16" google-api-python-client google-auth requests
+   python3 -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
+   command -v hyperframes >/dev/null || npm install -g -s hyperframes@0.9.83
+   python3 -m pip install -q numpy
+   ```
+3. Click **Add environment**.
+
+✅ **Done when:** the environment picker shows **video-autopilot**.
+
+> Need to change something later? Open the environment picker, hover over **video-autopilot**, and click
+> the ⚙️ settings icon on the right. Save with **Save changes**.
+
+---
+
+# PART E: ⭐ Teach it YOUR style (about 15 min, required)
+
+This is what makes your videos look like **you** and not like everyone else's. Video Autopilot has no
+style of its own. It copies the **editing** of example videos you give it, and it won't edit anything
+until it has them.
+
+## Step 16. Pick which styles you want
+
+| Style | Use it for | Shape |
 |---|---|---|
-| **Organic** | everyday Reels/TikToks/Shorts: tips, behind the scenes, stories | vertical 9:16 |
-| **Ad** | videos you'll run as paid ads: hook, offer, call to action | vertical 9:16 |
-| **YouTube** | long videos for your YouTube channel | horizontal 16:9 |
+| **Organic** | everyday Reels, TikToks and Shorts: tips, behind the scenes, stories | tall (9:16) |
+| **Ad** | videos you'll run as paid ads: hook, offer, call to action | tall (9:16) |
+| **YouTube** | longer videos for your YouTube channel | wide (16:9) |
 
-For **each** style you want, gather **3–5 example videos** whose *editing* you want copied. Download
-them (save from your own accounts, or screen-record/download ones you admire) and have them ready on
-your computer or in Drive. Claude will tell you exactly where to drop them in Part 2.
+Most businesses start with **Organic** only. You can add the others any time.
 
-Pick examples carefully, because it copies what it sees:
-- **All examples in one style should look alike.** Mixing a calm talking-head video with a fast meme edit gives a muddled result.
-- Choose for the **editing**, not the topic: caption font, size, colours and position; how fast the cuts are; zooms; on-screen graphics; length; music or none.
-- Your own best-performing videos are great examples. So are creators or brands in or outside your industry whose look you love.
-- **Don't reuse another business's examples** (including your agency's). Your feed should look like you.
+## Step 17. Collect 3–5 example videos for each style you picked
 
-Also write a short **style notes** Google Doc per style (optional but strongly recommended), e.g.:
-> Brand colours #0B3D91 and #FFC20E. Big bold white captions, current word in yellow. Fast cuts, no
-> dead air. Under 45 seconds. No music. End every video with "Call us at …". Never use emojis.
+1. Find 3–5 videos whose **editing** you want yours to look like. Good places to look:
+   - your own best-performing videos,
+   - creators or brands you love, in your industry or any other.
+2. Save them to your computer: download your own from Instagram or TikTok, or screen-record others
+   (iPhone: Control Center → **Screen Recording**; Mac: **Shift + Command + 5**;
+   Windows: **Windows + Alt + R**).
+3. Put them in a folder on your computer named after the style, e.g. **Organic examples**.
+
+Choose carefully, because it copies what it sees:
+- ✅ **All examples for one style should look alike**: same kind of captions, same pace.
+- ✅ Choose for the **editing**: caption font, size, colours and position, how fast the cuts are,
+  zoom-ins, pop-up graphics, length, music or none. The topic doesn't matter.
+- ❌ Don't mix a calm talking video with a fast meme edit in the same style.
+- ❌ Don't reuse someone else's examples (including your agency's). Your feed should look like you.
+
+## Step 18. Write your style notes (optional, strongly recommended)
+
+1. Go to **docs.google.com** → **Blank document**. Name it e.g. **Organic style notes**.
+2. Answer these in plain words:
+   - **Brand colours** (hex codes if you know them, e.g. #0B3D91):
+   - **Captions:** big or small? colour? highlight the word being said?
+   - **Pace:** fast with no pauses, or relaxed and natural?
+   - **Length:** for example "under 45 seconds"
+   - **Music:** yes or no?
+   - **How every video should end:** for example "Call us at 555-123-4567"
+   - **Never:** for example "no emojis, no hashtags, never say 'cheap'"
+
+You'll drop the videos and notes into Google Drive in Step 20. Claude will tell you exactly where.
+
+✅ **Done when:** you have 3–5 example videos (and, ideally, a notes doc) for each style you picked.
 
 ---
 
-## Part 2: Paste this into Claude Code
+# PART F: Install Video Autopilot (about 30 min, mostly waiting)
 
-Start a **new session** at **claude.ai/code** on your `video-autopilot` repo, using the
-`video-autopilot` environment from step 5. Copy **everything** in the box below and paste it as your
-first message. Then answer Claude's questions.
+## Step 19. Start the install
+
+1. Go to **claude.ai/code**.
+2. Under the message box, choose:
+   - **Repository:** `video-autopilot`
+   - **Environment:** `video-autopilot` (the one from Step 15)
+3. Copy **everything** in the box below and paste it as your message. Press **Enter**.
 
 ````text
 Set up Video Autopilot for my business in this repository, following this SOP exactly. Talk to me in
@@ -139,7 +422,9 @@ Without printing any values, check that GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, 
 and UPLOAD_POST_USER are set, that ffmpeg, faster_whisper and hyperframes are installed (if not, run
 setup.sh yourself), that Drive answers (list my Drive root), and that a GET to
 https://api.upload-post.com/api/uploadposts/users works and shows my profile with Instagram, TikTok
-and YouTube connected. If anything is missing, tell me exactly which setting to fix in Part 1 and wait.
+and YouTube connected. If anything is missing, tell me which step of the setup guide to redo
+(Step 8 Upload-Post, Steps 9–14 Google, Step 15 environment), in plain words, and wait. Remind me that
+after I change the environment I must start a new session and paste this message again.
 
 STEP 3 — Learn about my business.
 Ask me these, all in one message, and wait for my answers:
@@ -163,8 +448,9 @@ Then run `python -m autopilot.cli status` to prove it works. Commit and push. Se
 
 STEP 5 — Learn MY style (required — never skip or fake this).
 Every style starts as "learned": false and the system refuses to edit in it. For each style I chose:
-  1. Tell me to drop my 3–5 example videos (and my style-notes Google Doc, if I have one) into
-     Video Autopilot → <that style's folder> → Examples, and wait until I say they're in.
+  1. Tell me, click by click, how to open Video Autopilot → <that style's folder> → Examples in Google
+     Drive and drag in my 3–5 example videos and my style-notes Google Doc (if I have one: right-click
+     it in Drive → Organize → Move). Wait until I say they're in.
   2. Check the Examples folder actually has at least 3 videos. If not, tell me and wait.
   3. Run the study-examples skill for that style. Learn only from MY examples and notes. Do not keep
      or copy anyone else's style. Set "learned": true when done.
@@ -185,6 +471,8 @@ this repo, with the Gmail connector attached and push notifications on:
     scheduled-tasks/daily-run.md with {{REPO}} replaced by this repo's owner/name.
   - "Video Autopilot feedback check": daily at 7:55 PM in my timezone, prompt = the text of
     scheduled-tasks/feedback-check.md with {{REPO}} replaced the same way.
+If you can't create them yourself, walk me through creating them at claude.ai/code/routines click by
+click (New task, the schedule, repository, the video-autopilot environment, Gmail connector, the prompt).
 Put both task ids in the scheduled-tasks table in .claude/skills/autopilot-ops/SKILL.md, commit and push.
 
 STEP 8 — Wrap up.
@@ -194,19 +482,62 @@ that I can add more example videos and say "re-learn my <style> style" any time,
 happy I can say "turn on auto-post" to skip review.
 ````
 
+✅ **Done when:** Claude starts working and tells you what it's doing.
+
+## Step 20. Answer Claude's questions
+
+Claude will now:
+1. **Check your setup.** If something's wrong, it tells you which step above to redo.
+2. **Ask about your business**: name, who's on camera, your email, your posting times, and anything it
+   should never do.
+3. **Create your Google Drive folders** and send you the link.
+4. **Ask for your example videos.** Drag them from your computer into the **Examples** folder it names.
+   It studies them, then tells you what it learned about your style. Correct anything that's off.
+5. **Ask for one test video.** Film a short video (under 60 seconds) talking to the camera, and drop
+   it in the folder it names. You'll get an email with your first edit.
+6. **Turn on the daily runs** and send you a summary.
+
+✅ **Done when:** you've received your first review email. 🎉
+
 ---
 
-## After setup: how you use it every day
-1. **Film**, then drop the video into the right style's **1-Raw** folder. Got extra clips or screenshots
-   for it? Put them all in one folder inside 1-Raw (the longest video, or the one named "raw"/"main", is the main footage).
-   Name a video with "broll" in it to have clips from your **B-roll Library** added.
-2. **Each evening** you get an email with links to your new edits.
-3. **Review:** watch `EDIT - ….mp4`. Fix the Caption doc if you like. Then either
-   - ✅ move the whole folder into **3-Approved** to post it, or
-   - ✏️ write what to change in **Feedback** ("captions smaller", "cut the first 2 seconds"). Start with
-     "always…" to make it a permanent rule.
-4. Approved videos are scheduled **one per day** at your posting times. The **Posting schedule** doc in
-   the Video Autopilot folder shows what's booked.
+# Using it every day
 
-Want a different look later? Swap the videos in that style's **Examples** folder and tell Claude
-**"re-learn my organic style"** (or ad / YouTube).
+1. **Film** a video and drop it into the **1-Raw** folder of the style you want
+   (Google Drive → Video Autopilot → e.g. Organic editing style → 1-Raw).
+   - Got extra clips or screenshots for the same video? Make a folder inside 1-Raw and put them all in
+     it. The longest video (or one named "main") is the main footage.
+   - Put your own job-site clips in **B-roll Library**, then add "broll" to a video's name to have some
+     added to it.
+2. **Every evening** you get an email with links to your new edits.
+3. **Review** each one: watch **EDIT - ….mp4**. Fix the **Caption** doc if you like. Then:
+   - ✅ **To post it:** drag the whole folder into **3-Approved**.
+   - ✏️ **To change it:** type what you want in the **Feedback** doc ("captions smaller", "cut the first
+     2 seconds"). Start with **"always…"** to make it a permanent rule. The fixed version arrives that
+     evening.
+4. Approved videos post **one per day** at your posting times. The **Posting schedule** doc in the
+   Video Autopilot folder shows what's booked.
+
+**Want a different look?** Swap the videos in that style's **Examples** folder, open claude.ai/code
+(repository `video-autopilot`, environment `video-autopilot`) and say **"re-learn my organic style"**
+(or ad / YouTube).
+
+**Ready to skip reviewing?** Once you're happy with almost every edit, say **"turn on auto-post"**.
+
+---
+
+# If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| "Claude doesn't have GitHub access" | github.com/settings/installations → **Configure** next to Claude → add `video-autopilot` → **Save**. Then click **Finish connecting GitHub** on Claude if asked. |
+| Google "redirect_uri_mismatch" | Step 13: the redirect URI must be exactly `https://developers.google.com/oauthplayground`. Wait 5 minutes and redo Step 14. |
+| Claude says Drive access failed | Redo Step 14 for a new Refresh token, update it in Step 15c, then start a **new** session. |
+| Drive stops working after about a week | Step 12 was skipped. Publish the app, then redo Step 14 and update Step 15c. |
+| Claude says Upload-Post failed | Check that the profile name in Step 15c matches Upload-Post exactly, and that the secret in Step 15b uses prefix `Apikey`. |
+| A video didn't post to one app | In Upload-Post, reconnect that account on your profile (Step 8c). |
+| No review email | Check that Gmail is still **Connected** (Step 5) and look in your spam folder. |
+| Any change to the environment | Changes apply to **new** sessions only. Start a new session after editing. |
+
+Still stuck? Take a screenshot and ask Claude at claude.ai ("I'm setting up Video Autopilot and I'm
+stuck on Step __, here's what I see").
